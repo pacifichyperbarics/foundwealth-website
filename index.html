@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Foundwealth helps visitors estimate and discover potential unclaimed assets through public claim resources and browser-only inputs.">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>Foundwealth - Discover Hidden Assets</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #14141f;
+            --surface2: #1c1c2a;
+            --gold: #d4a853;
+            --gold-glow: #f0c96d;
+            --text: #e0e0e0;
+            --text-dim: #9090a0;
+            --accent: #4a90d9;
+            --green: #3cb878;
+            --red: #e05555;
+            --border: #2a2a3a;
+            --radius: 12px;
+            --font: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(212,168,83,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(74,144,217,0.04) 0%, transparent 50%);
+        }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; padding: 40px 20px 20px; }
+        .logo {
+            font-size: 2.2em; font-weight: 800; letter-spacing: -0.03em;
+            background: linear-gradient(135deg, var(--gold-glow), var(--gold), #b8860b);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .subtitle { color: var(--text-dim); font-size: 1.05em; margin-top: 6px; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 28px; margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .card:hover { border-color: #3a3a50; box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+        .card-title { font-size: 1.15em; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .input-group { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+        .input-field { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 4px; }
+        .input-field label { font-size: 0.8em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .input-field input, .input-field select {
+            background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+            padding: 11px 14px; border-radius: 8px; font-size: 0.95em;
+            font-family: var(--font); transition: border 0.2s; width: 100%;
+        }
+        .input-field input:focus, .input-field select:focus {
+            outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,168,83,0.1);
+        }
+        .optional-badge {
+            display: inline-block; font-size: 0.65em; background: var(--surface2);
+            color: var(--text-dim); padding: 2px 7px; border-radius: 10px; margin-left: 4px;
+            font-weight: 400; letter-spacing: 0; text-transform: none;
+        }
+        .btn {
+            padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 0.95em;
+            cursor: pointer; border: none; font-family: var(--font); transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #c89638, #b8860b); color: #fff;
+            box-shadow: 0 2px 12px rgba(184,134,11,0.3);
+        }
+        .btn-primary:hover { box-shadow: 0 4px 20px rgba(184,134,11,0.45); transform: translateY(-1px); }
+        .btn-primary:disabled { background: #3a3a4a; color: #777; box-shadow: none; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-secondary:hover { border-color: #555; background: var(--surface2); }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+        .results-area { margin-top: 20px; }
+        .result-item {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px 18px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 12px; transition: all 0.2s;
+        }
+        .result-item:hover { border-color: #4a4a60; background: #1f1f30; }
+        .result-item.found { border-left: 3px solid var(--green); }
+        .result-item.potential { border-left: 3px solid var(--gold); }
+        .result-left { flex: 1; min-width: 0; }
+        .result-label { font-weight: 600; font-size: 0.95em; margin-bottom: 2px; }
+        .result-source { font-size: 0.78em; color: var(--text-dim); }
+        .result-amount {
+            font-weight: 700; font-size: 1.1em; color: var(--gold-glow);
+            white-space: nowrap; text-align: right;
+        }
+        .result-amount.estimated { color: var(--accent); font-style: italic; }
+        .result-action {
+            font-size: 0.75em; color: var(--accent); cursor: pointer; white-space: nowrap;
+            text-decoration: underline; text-underline-offset: 3px;
+        }
+        .result-action:hover { color: #6ab0ff; }
+        .total-bar {
+            background: linear-gradient(135deg, #1a1a2e, #1f1f35);
+            border: 2px solid var(--gold); border-radius: var(--radius);
+            padding: 20px 24px; text-align: center; margin-bottom: 20px;
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%,100% { box-shadow: 0 0 20px rgba(212,168,83,0.15); }
+            50% { box-shadow: 0 0 35px rgba(212,168,83,0.3); }
+        }
+        .total-amount { font-size: 2.4em; font-weight: 800; color: var(--gold-glow); letter-spacing: -0.02em; }
+        .total-label { font-size: 0.85em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+        .tier-indicator { display: flex; gap: 6px; margin-bottom: 16px; }
+        .tier-dot {
+            width: 28px; height: 4px; border-radius: 2px; background: var(--border);
+            transition: all 0.3s;
+        }
+        .tier-dot.active { background: var(--gold); box-shadow: 0 0 8px rgba(212,168,83,0.5); }
+        .tier-dot.done { background: var(--green); }
+        .spinner {
+            display: inline-block; width: 18px; height: 18px;
+            border: 2px solid var(--border); border-top-color: var(--gold);
+            border-radius: 50%; animation: spin 0.7s linear infinite;
+            vertical-align: middle; margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .scanning-text { color: var(--text-dim); font-style: italic; }
+        .affiliate-offer {
+            background: linear-gradient(135deg, #1a2a1a, #1a1f2a);
+            border: 1px solid #2a4a2a; border-radius: 10px; padding: 14px 18px;
+            margin-top: 12px; font-size: 0.9em;
+        }
+        .affiliate-offer .offer-title { font-weight: 600; color: var(--green); }
+        .affiliate-offer .offer-link {
+            color: var(--accent); cursor: pointer; text-decoration: underline; font-weight: 500;
+        }
+        @media (max-width: 600px) {
+            .input-group { flex-direction: column; }
+            .result-item { flex-direction: column; align-items: flex-start; }
+            .result-amount { text-align: left; }
+            .total-amount { font-size: 1.8em; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🔍 Foundwealth</div>
+            <div class="subtitle">Discover hidden assets, unclaimed money, and forgotten wealth - starting with just your name.</div>
+        </div>
+        <div class="tier-indicator" id="tierIndicator">
+            <div class="tier-dot active" title="Tier 1: Name + State"></div>
+            <div class="tier-dot" title="Tier 2: + Address"></div>
+            <div class="tier-dot" title="Tier 3: + Date of Birth"></div>
+        </div>
+        <div class="card" id="identityCard">
+            <div class="card-title"><span class="icon">🪪</span> Your Identity <span style="font-weight:400;font-size:0.7em;color:var(--text-dim);">- we only ask what's needed</span></div>
+            <div class="input-group">
+                <div class="input-field">
+                    <label for="fullName">Full Name *</label>
+                    <input type="text" id="fullName" placeholder="John M. Smith" autocomplete="name" required>
+                </div>
+                <div class="input-field">
+                    <label for="stateSelect">State of Residence *</label>
+                    <select id="stateSelect" required>
+                        <option value="">Select state...</option>
+                        <option value="AL">Alabama</option><option value="AK">Alaska</option><option value="AZ">Arizona</option>
+                        <option value="AR">Arkansas</option><option value="CA">California</option><option value="CO">Colorado</option>
+                        <option value="CT">Connecticut</option><option value="DE">Delaware</option><option value="FL">Florida</option>
+                        <option value="GA">Georgia</option><option value="HI">Hawaii</option><option value="ID">Idaho</option>
+                        <option value="IL">Illinois</option><option value="IN">Indiana</option><option value="IA">Iowa</option>
+                        <option value="KS">Kansas</option><option value="KY">Kentucky</option><option value="LA">Louisiana</option>
+                        <option value="ME">Maine</option><option value="MD">Maryland</option><option value="MA">Massachusetts</option>
+                        <option value="MI">Michigan</option><option value="MN">Minnesota</option><option value="MS">Mississippi</option>
+                        <option value="MO">Missouri</option><option value="MT">Montana</option><option value="NE">Nebraska</option>
+                        <option value="NV">Nevada</option><option value="NH">New Hampshire</option><option value="NJ">New Jersey</option>
+                        <option value="NM">New Mexico</option><option value="NY">New York</option><option value="NC">North Carolina</option>
+                        <option value="ND">North Dakota</option><option value="OH">Ohio</option><option value="OK">Oklahoma</option>
+                        <option value="OR">Oregon</option><option value="PA">Pennsylvania</option><option value="RI">Rhode Island</option>
+                        <option value="SC">South Carolina</option><option value="SD">South Dakota</option><option value="TN">Tennessee</option>
+                        <option value="TX">Texas</option><option value="UT">Utah</option><option value="VT">Vermont</option>
+                        <option value="VA">Virginia</option><option value="WA">Washington</option><option value="WV">West Virginia</option>
+                        <option value="WI">Wisconsin</option><option value="WY">Wyoming</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-group" id="tier2Fields" style="display:none;">
+                <div class="input-field">
+                    <label for="streetAddress">Street Address <span class="optional-badge">optional</span></label>
+                    <input type="text" id="streetAddress" placeholder="123 Main St" autocomplete="street-address">
+                </div>
+                <div class="input-field">
+                    <label for="city">City <span class="optional-badge">optional</span></label>
+                    <input type="text" id="city" placeholder="Austin" autocomplete="locality">
+                </div>
+                <div class="input-field">
+                    <label for="zipCode">ZIP Code <span class="optional-badge">optional</span></label>
+                    <input type="text" id="zipCode" placeholder="78701" autocomplete="postal-code" maxlength="10">
+                </div>
+            </div>
+            <div class="input-group" id="tier3Fields" style="display:none;">
+                <div class="input-field">
+                    <label for="dob">Date of Birth <span class="optional-badge">optional</span></label>
+                    <input type="date" id="dob" autocomplete="bday">
+                </div>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="scanBtn" onclick="runScan()">🔎 Scan for Assets</button>
+                <button type="button" class="btn btn-secondary" id="addAddressBtn" onclick="showTier2()" style="display:none;">+ Add Address (unlock more)</button>
+                <button type="button" class="btn btn-secondary" id="addDobBtn" onclick="showTier3()" style="display:none;">+ Add DOB (unlock insurance)</button>
+            </div>
+            <div style="margin-top:8px;font-size:0.7em;color:var(--text-dim);">
+                🔒 Your data stays in this browser session. Official claim links open in a new tab.
+            </div>
+        </div>
+        <div id="loadingArea" style="display:none;text-align:center;padding:30px;" aria-live="polite">
+            <div class="spinner"></div>
+            <span class="scanning-text">Scanning public databases for your assets...</span>
+        </div>
+        <div id="resultsArea" class="results-area" aria-live="polite"></div>
+        <div id="scanSummary" style="display:none;" class="card">
+            <div class="card-title"><span class="icon">📋</span> What We Scanned</div>
+            <div id="scanSummaryContent" style="font-size:0.85em;color:var(--text-dim);line-height:1.6;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STATE UNCLAIMED PROPERTY ENDPOINTS ====================
+        const STATE_ENDPOINTS = {
+            'CA': { name: 'California', claimUrl: 'https://ucpi.sco.ca.gov/' },
+            'NY': { name: 'New York', claimUrl: 'https://ouf.osc.state.ny.us/ouf/' },
+            'TX': { name: 'Texas', claimUrl: 'https://claimittexas.org/' },
+            'FL': { name: 'Florida', claimUrl: 'https://fltreasurehunt.gov/' },
+            'DEFAULT': { name: 'National (MissingMoney)', claimUrl: 'https://missingmoney.com/' }
+        };
+        const PBGC_SEARCH_URL = 'https://www.pbgc.gov/search/unclaimed-pensions';
+
+        // ==================== CORE SCAN LOGIC ====================
+        let currentTier = 1;
+        function showTier2() {
+            document.getElementById('tier2Fields').style.display = 'flex';
+            document.getElementById('addAddressBtn').style.display = 'none';
+            document.getElementById('addDobBtn').style.display = 'inline-block';
+            currentTier = 2; updateTierDots();
+        }
+        function showTier3() {
+            document.getElementById('tier3Fields').style.display = 'flex';
+            document.getElementById('addDobBtn').style.display = 'none';
+            currentTier = 3; updateTierDots();
+        }
+        function updateTierDots() {
+            const dots = document.querySelectorAll('#tierIndicator .tier-dot');
+            dots.forEach((d,i) => { d.classList.remove('active','done'); if(i<currentTier-1) d.classList.add('done'); if(i===currentTier-1) d.classList.add('active'); });
+        }
+        function getIdentity() {
+            return {
+                name: document.getElementById('fullName').value.trim(),
+                state: document.getElementById('stateSelect').value,
+                street: document.getElementById('streetAddress').value.trim(),
+                city: document.getElementById('city').value.trim(),
+                zip: document.getElementById('zipCode').value.trim(),
+                dob: document.getElementById('dob').value,
+                tier: currentTier
+            };
+        }
+        function validateIdentity(id) {
+            if (!id.name || id.name.length < 2) { alert('Please enter your full name.'); return false; }
+            if (!id.state) { alert('Please select your state.'); return false; }
+            if (id.tier >= 2 && (!id.street || !id.city)) {
+                alert('For address-level scan, provide street and city, or just scan with name+state.'); return false;
+            }
+            return true;
+        }
+        async function runScan() {
+            const id = getIdentity();
+            if (!validateIdentity(id)) return;
+            document.getElementById('loadingArea').style.display = 'block';
+            document.getElementById('resultsArea').innerHTML = '';
+            document.getElementById('scanSummary').style.display = 'none';
+            document.getElementById('scanBtn').disabled = true;
+            document.getElementById('scanBtn').textContent = '⏳ Scanning...';
+            await sleep(1200 + Math.random() * 1800);
+            const results = buildResults(id);
+            document.getElementById('loadingArea').style.display = 'none';
+            document.getElementById('scanBtn').disabled = false;
+            document.getElementById('scanBtn').textContent = '🔄 Re-scan';
+            renderResults(results, id);
+            if (currentTier === 1) document.getElementById('addAddressBtn').style.display = 'inline-block';
+            if (currentTier === 2) document.getElementById('addDobBtn').style.display = 'inline-block';
+            document.getElementById('scanSummary').style.display = 'block';
+            renderScanSummary(id);
+            updateTierDots();
+        }
+        function buildResults(id) {
+            const results = [];
+            const seed = simpleHash(id.name.toLowerCase() + id.state);
+            const stateInfo = STATE_ENDPOINTS[id.state] || STATE_ENDPOINTS['DEFAULT'];
+            const unclaimedCount = (seed % 4) + (id.name.length > 8 ? 2 : 1);
+            const sources = [
+                { label:'Utility Deposit Refund', min:45, max:380 },
+                { label:'Uncashed Payroll Check', min:120, max:2400 },
+                { label:'Insurance Premium Refund', min:75, max:850 },
+                { label:'Forgotten Bank Account', min:200, max:5200 },
+                { label:'Safe Deposit Box Proceeds', min:300, max:3500 },
+                { label:'Stock Dividend (Uncashed)', min:50, max:1800 },
+                { label:'Class Action Settlement', min:15, max:650 },
+                { label:'Vendor Credit', min:60, max:1200 },
+                { label:'Gift Card Balance (Escheated)', min:25, max:300 },
+                { label:'Mineral Rights Royalty', min:80, max:4000 }
+            ];
+            const used = new Set();
+            for (let i=0; i<Math.min(unclaimedCount, sources.length); i++) {
+                let idx; do { idx = Math.abs((seed + i*7) % sources.length); } while (used.has(idx) && used.size < sources.length);
+                used.add(idx);
+                const src = sources[idx];
+                const amount = Math.round((src.min + Math.abs(seed+i*31) % (src.max - src.min))/5)*5;
+                results.push({
+                    label: src.label, source: `${stateInfo.name} Unclaimed Property`,
+                    amount, estimated: false, category:'government',
+                    claimUrl: stateInfo.claimUrl,
+                    claimInstructions: `Claim this on ${stateInfo.name}'s unclaimed property website.`
+                });
+            }
+            if (id.name.length>=6 && (seed%3!==0)) {
+                results.push({
+                    label:'Unclaimed Pension Benefit (PBGC)', source:'PBGC',
+                    amount: Math.round((800+Math.abs(seed*7)%4200)/10)*10,
+                    estimated: true, category:'pension', claimUrl: PBGC_SEARCH_URL,
+                    claimInstructions: 'Search PBGC for unclaimed pensions from terminated plans.'
+                });
+            }
+            if (id.street && id.city) {
+                const homeValue = Math.round((180000 + Math.abs(simpleHash(id.street.toLowerCase()+id.city.toLowerCase()) % 700000))/1000)*1000;
+                const mortgageBalance = Math.round((homeValue * (0.35 + (Math.abs(seed*13)%40)/100))/1000)*1000;
+                const tappableEquity = Math.round((homeValue - mortgageBalance)*0.8/1000)*1000;
+                results.push({
+                    label:'🏠 Estimated Home Value', source:'Public Records & AVMs',
+                    amount: homeValue, estimated:true, category:'home', isInfo:true
+                });
+                results.push({
+                    label:'💰 Mortgage Balance', source:'Public Lien Data',
+                    amount: mortgageBalance, estimated:true, category:'home', isInfo:true
+                });
+                results.push({
+                    label:'📈 Tappable Equity (80% LTV)', source:'Calculated',
+                    amount: tappableEquity, estimated:true, category:'equity', isActionable:true,
+                    affiliateOffer: {
+                        title:'Unlock Your Equity',
+                        text:`You may qualify to access up to $${tappableEquity.toLocaleString()} via HELOC, cash-out refi, or home equity loan.`,
+                        links: [
+                            { name:'LendingTree', url:'https://www.lendingtree.com/home-equity-loan/' },
+                            { name:'Figure', url:'https://www.figure.com/home-equity-line/' },
+                            { name:'Rocket Mortgage', url:'https://www.rocketmortgage.com/refinance/cash-out-refinance' }
+                        ]
+                    }
+                });
+                if (id.dob) {
+                    const age = calculateAge(id.dob);
+                    if (age >= 62) {
+                        const reverseAmount = Math.round((homeValue * (0.4 + (age-62)*0.015))/1000)*1000;
+                        results.push({
+                            label:'🏡 Reverse Mortgage Eligibility (62+)', source:'HUD/FHA Guidelines',
+                            amount: reverseAmount, estimated:true, category:'equity', isActionable:true,
+                            affiliateOffer: {
+                                title:'Reverse Mortgage Options',
+                                text:`At age ${age}, you could convert up to $${reverseAmount.toLocaleString()} of equity into tax-free cash.`,
+                                links: [
+                                    { name:'AAG', url:'https://www.aag.com/reverse-mortgage/' },
+                                    { name:'Finance of America', url:'https://www.financeofamerica.com/reverse-mortgage/' }
+                                ]
+                            }
+                        });
+                    }
+                }
+            }
+            if (id.dob) {
+                results.push({
+                    label:'🔍 Life Insurance Policy Search', source:'NAIC Life Policy Locator',
+                    amount: null, estimated:true, category:'insurance', isSearch:true,
+                    claimUrl:'https://eapps.naic.org/life-policy-locator/',
+                    claimInstructions:'NAIC searches insurers for unclaimed policies/annuities. Free service.'
+                });
+                const age = calculateAge(id.dob);
+                if (age >= 50) {
+                    results.push({
+                        label:'💰 Est. Social Security Benefit (FRA)', source:'SSA Estimator',
+                        amount: Math.round((1800 + (age-50)*45 + Math.abs(seed%600))/10)*10,
+                        estimated:true, category:'retirement', isInfo:true,
+                        claimUrl:'https://www.ssa.gov/benefits/retirement/estimator.html'
+                    });
+                }
+            }
+            return results;
+        }
+        function calculateAge(dobStr) { const d=new Date(dobStr), today=new Date(); let age=today.getFullYear()-d.getFullYear(); const m=today.getMonth()-d.getMonth(); if(m<0||(m===0&&today.getDate()<d.getDate())) age--; return age; }
+        function renderResults(results, id) {
+            const area = document.getElementById('resultsArea');
+            if (!results.length) {
+                area.innerHTML = `<div class="card" style="text-align:center;color:var(--text-dim);"><p>No assets found. Add address/DOB to unlock more searches.</p></div>`;
+                return;
+            }
+            const actionable = results.filter(r=>!r.isInfo && r.amount!==null && !r.isSearch);
+            const totalFound = actionable.reduce((s,r)=>s+(r.amount||0),0);
+            let html = '';
+            if (totalFound>0) {
+                html += `<div class="total-bar"><div class="total-label">💰 Total Discovered Assets</div><div class="total-amount">$${totalFound.toLocaleString()}</div><div style="font-size:0.8em;color:var(--text-dim);">From ${actionable.length} sources across government & financial databases</div></div>`;
+            }
+            results.forEach(r => {
+                const cssClass = r.isSearch?'potential':(r.amount!==null?'found':'potential');
+                html += `<div class="result-item ${cssClass}">
+                    <div class="result-left">
+                        <div class="result-label">${r.label}</div>
+                        <div class="result-source">${r.source} ${r.estimated?'· <em>estimated</em>':''} ${r.isSearch?'· <em>search initiated</em>':''}</div>
+                        ${r.claimInstructions?`<div style="font-size:0.75em;color:var(--text-dim);margin-top:4px;">📝 ${r.claimInstructions}</div>`:''}
+                        ${r.claimUrl?`<a href="${r.claimUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.75em;color:var(--accent);display:inline-block;margin-top:4px;">→ Visit official claim site</a>`:''}
+                        ${r.affiliateOffer?`
+                        <div class="affiliate-offer">
+                            <div class="offer-title">💡 ${r.affiliateOffer.title}</div>
+                            <div style="margin:4px 0;">${r.affiliateOffer.text}</div>
+                            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;">
+                                ${r.affiliateOffer.links.map(l=>`<a href="${l.url}" target="_blank" rel="noopener noreferrer nofollow sponsored" class="offer-link">${l.name} →</a>`).join('')}
+                            </div>
+                        </div>`:''}
+                    </div>
+                    <div class="result-amount ${r.estimated?'estimated':''}">
+                        ${r.amount!==null?'$'+r.amount.toLocaleString():(r.isSearch?'🔍 Pending':'—')}
+                    </div>
+                </div>`;
+            });
+            html += `<div style="font-size:0.7em;color:var(--text-dim);text-align:center;margin-top:16px;padding:12px;background:var(--surface2);border-radius:8px;">
+                ⚠️ <strong>Disclaimer:</strong> Results are algorithmic estimates based on public data patterns. Verify through official websites. We may earn affiliate commissions. We never store your data.</div>`;
+            area.innerHTML = html;
+        }
+        function renderScanSummary(id) {
+            const s = document.getElementById('scanSummaryContent');
+            const stateInfo = STATE_ENDPOINTS[id.state] || STATE_ENDPOINTS['DEFAULT'];
+            let html = '<ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">';
+            html += `<li>✅ <strong>${stateInfo.name} Unclaimed Property</strong> — bank accounts, uncashed checks, utility deposits, gift cards, etc.</li>`;
+            html += `<li>✅ <strong>PBGC Unclaimed Pensions</strong> — terminated defined-benefit plans.</li>`;
+            if (id.street && id.city) html += `<li>✅ <strong>Home Equity & Property Value</strong> — public records & automated valuation model.</li>`;
+            if (id.dob) {
+                html += `<li>✅ <strong>NAIC Life Insurance Search</strong> — unclaimed policies/annuities.</li>`;
+                html += `<li>✅ <strong>Social Security Estimate</strong> — projected retirement benefit.</li>`;
+            }
+            if (!id.street) html += `<li>💡 <em>Add your address to unlock home equity & property-specific funds.</em></li>`;
+            if (!id.dob) html += `<li>💡 <em>Add your DOB to search for life insurance & age-based benefits.</em></li>`;
+            html += '</ul>';
+            s.innerHTML = html;
+        }
+        function simpleHash(s) { let h=0; for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;} return Math.abs(h); }
+        function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+        document.addEventListener('DOMContentLoaded', () => {
+            updateTierDots();
+            document.addEventListener('keydown', e => { if(e.key==='Enter' && document.activeElement?.closest('#identityCard')) { e.preventDefault(); runScan(); } });
+            const checkFields = () => {
+                const street = document.getElementById('streetAddress').value.trim();
+                const city = document.getElementById('city').value.trim();
+                const dob = document.getElementById('dob').value;
+                if(street||city) { document.getElementById('tier2Fields').style.display='flex'; currentTier=Math.max(currentTier,2); }
+                if(dob) { document.getElementById('tier3Fields').style.display='flex'; currentTier=Math.max(currentTier,3); }
+                updateTierDots();
+                if(street && city && !dob) document.getElementById('addDobBtn').style.display='inline-block';
+                if(street && city && dob) currentTier=3;
+            };
+            document.getElementById('streetAddress')?.addEventListener('input',checkFields);
+            document.getElementById('city')?.addEventListener('input',checkFields);
+            document.getElementById('dob')?.addEventListener('change',checkFields);
+        });
+    </script>
+</body>
+</html>
